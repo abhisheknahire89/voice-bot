@@ -22,12 +22,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const getSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) {
+          console.error('Supabase auth error:', error);
+        }
+        setSession(session);
+        setUser(session?.user ?? null);
+      } catch (err) {
+        console.error('Failed to get session:', err);
+      } finally {
+        setLoading(false);
+      }
     };
-    
+
     getSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -42,7 +50,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription?.unsubscribe();
     };
   }, []);
-  
+
   useEffect(() => {
     if (user && !profile) {
       fetchProfile();
@@ -70,17 +78,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateProfile = async (updates: { full_name?: string; avatar_url?: string; }) => {
     if (!user) throw new Error('No user is logged in');
-    
+
     const profileUpdates = {
-        ...updates,
-        id: user.id,
-        updated_at: new Date(),
+      ...updates,
+      id: user.id,
+      updated_at: new Date(),
     };
-    
+
     const { error } = await supabase.from('profiles').upsert(profileUpdates);
-    
+
     if (error) {
-        throw error;
+      throw error;
     }
     await fetchProfile(); // Refresh profile data
   };

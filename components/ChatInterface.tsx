@@ -5,7 +5,7 @@ import { askQuestion } from '../services/ragService';
 import { fetchMessages, addMessage } from '../services/chatHistoryService';
 import { useAuth } from '../contexts/AuthContext';
 import { MessageBubble } from './MessageBubble';
-import { SendIcon, VedaThinkingIcon, SpinnerIcon, MicrophoneIcon, UploadIcon } from './icons';
+import { SendIcon, GharSathiIcon, SpinnerIcon, MicrophoneIcon, UploadIcon } from './icons';
 import { AssistantInterface } from './AssistantInterface';
 
 export const ChatInterface: React.FC = () => {
@@ -29,20 +29,20 @@ export const ChatInterface: React.FC = () => {
             try {
                 const history = await fetchMessages(user.id);
                 if (history.length === 0) {
-                     setMessages([
+                    setMessages([
                         {
                             role: 'assistant',
-                            content: "Hello. I'm Veda. I'm here to help you understand your health and your reports in a way that makes sense.\n\nThink of me as your personal guide. If you've uploaded any records, I've already taken a look. Tell me about your concern.",
+                            content: "Hello. I'm GharSathi. I'm here to help you find the perfect property with Vastu Shastra guidance.\n\nThink of me as your personal real estate guide. If you've uploaded any property documents, I've already reviewed them. Ask me about properties, Vastu, or real estate guidance.",
                         }
                     ]);
                 } else {
                     const parsedHistory = history.map(msg => {
                         if (msg.role === 'assistant' && typeof msg.content === 'string' && msg.content.startsWith('{')) {
-                           try {
-                               return { ...msg, content: JSON.parse(msg.content) };
-                           } catch (e) {
-                               return msg;
-                           }
+                            try {
+                                return { ...msg, content: JSON.parse(msg.content) };
+                            } catch (e) {
+                                return msg;
+                            }
                         }
                         return msg;
                     });
@@ -71,10 +71,10 @@ export const ChatInterface: React.FC = () => {
 
         const userMessage: Message = { role: 'user', content: input, user_id: user.id };
         setMessages(prev => [...prev, userMessage]);
-        
+
         const currentInput = input;
         const currentImage = selectedImage;
-        
+
         setInput('');
         setSelectedImage(null);
         setIsLoading(true);
@@ -84,19 +84,19 @@ export const ChatInterface: React.FC = () => {
         try {
             const chatHistoryString = messages.slice(-5).map(m => `${m.role}: ${typeof m.content === 'string' ? m.content : (m.content as any).summary}`).join('\n');
             const { response } = await askQuestion(
-                currentInput, 
-                chatHistoryString, 
+                currentInput,
+                chatHistoryString,
                 currentImage ? { data: currentImage.base64, mimeType: currentImage.file.type } : undefined
             );
-            
+
             const assistantMessage: Message = {
                 role: 'assistant',
                 content: response,
                 user_id: user.id
             };
-            
+
             setMessages(prev => [...prev.slice(0, -1), assistantMessage]);
-            
+
             await addMessage(userMessage);
             await addMessage({ ...assistantMessage, content: JSON.stringify(assistantMessage.content) });
 
@@ -127,16 +127,16 @@ export const ChatInterface: React.FC = () => {
             }
         }
     };
-    
+
     const handleSessionEnd = async (transcript: { role: 'user' | 'assistant'; content: string }[]) => {
         if (!user || transcript.length === 0) return;
-        
+
         const newMessages: Message[] = transcript.map(item => ({
             role: item.role,
             content: item.content,
             user_id: user.id,
         }));
-        
+
         setMessages(prev => [...prev, ...newMessages]);
 
         // Save transcript to database
@@ -161,7 +161,7 @@ export const ChatInterface: React.FC = () => {
     return (
         <div className="flex flex-col h-full">
             {isAssistantActive && (
-                <AssistantInterface 
+                <AssistantInterface
                     onClose={() => setIsAssistantActive(false)}
                     onSessionEnd={handleSessionEnd}
                 />
@@ -172,7 +172,7 @@ export const ChatInterface: React.FC = () => {
                         return (
                             <div key={index} className="flex items-start gap-3 justify-start message-bubble">
                                 <div className="p-2 bg-gradient-to-br from-brand-primary to-brand-accent rounded-full flex-shrink-0 shadow-md">
-                                   <VedaThinkingIcon className="w-6 h-6 text-white" />
+                                    <GharSathiIcon className="w-6 h-6 text-white" />
                                 </div>
                                 <div className="bg-brand-surface text-brand-text-primary p-4 rounded-2xl rounded-bl-none max-w-xl shadow-sm border border-white/10 backdrop-blur-xl">
                                     <div className="flex items-center space-x-1.5 h-6">
@@ -182,7 +182,7 @@ export const ChatInterface: React.FC = () => {
                                     </div>
                                 </div>
                             </div>
-                         );
+                        );
                     }
                     return <MessageBubble key={index} message={msg} />;
                 })}
@@ -196,7 +196,7 @@ export const ChatInterface: React.FC = () => {
                         <div className="flex items-center gap-3 animate-slide-up bg-black/40 backdrop-blur-xl p-2 rounded-2xl border border-white/10 w-fit ml-15">
                             <div className="relative group">
                                 <img src={selectedImage.preview} className="w-16 h-16 rounded-xl object-cover border border-white/10" alt="Upload preview" />
-                                <button 
+                                <button
                                     onClick={() => setSelectedImage(null)}
                                     className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-600 transition-colors shadow-lg"
                                 >
@@ -233,23 +233,23 @@ export const ChatInterface: React.FC = () => {
                             >
                                 <UploadIcon className="w-5 h-5" />
                             </button>
-                            <input 
-                                type="file" 
-                                ref={fileInputRef} 
-                                onChange={handleFileSelect} 
-                                className="hidden" 
-                                accept="image/*" 
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleFileSelect}
+                                className="hidden"
+                                accept="image/*"
                             />
 
                             <input
                                 type="text"
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
-                                placeholder={selectedImage ? "Add a question about this image..." : "Tell me about your concern."}
+                                placeholder={selectedImage ? "Ask about this property image..." : "Ask about properties, Vastu, or real estate..."}
                                 className="flex-grow py-2 px-2 bg-transparent focus:outline-none text-brand-text-primary placeholder-brand-text-secondary"
                                 disabled={isLoading}
                             />
-                            
+
                             <button
                                 type="submit"
                                 disabled={isLoading || (!input.trim() && !selectedImage)}

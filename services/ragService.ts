@@ -15,7 +15,7 @@ async function describeImage(base64Data: string, mimeType: string): Promise<stri
             contents: [
                 {
                     parts: [
-                        { text: "Analyze this medical document or image. Extract all clinical text, findings, and symptoms. Provide a detailed summary suitable for a searchable medical knowledge base. If it's a lab report, list the markers and values." },
+                        { text: "Analyze this property document, floor plan, or image. Extract all relevant information about the property, Vastu compliance, layout details, and specifications. Provide a detailed summary suitable for a searchable real estate knowledge base." },
                         { inlineData: { data: base64Data, mimeType: mimeType } }
                     ]
                 }
@@ -24,7 +24,7 @@ async function describeImage(base64Data: string, mimeType: string): Promise<stri
         return response.text || "Image analyzed with no text results.";
     } catch (err) {
         console.error("Image analysis failed:", err);
-        return "Failed to extract medical information from image.";
+        return "Failed to extract property information from image.";
     }
 }
 
@@ -32,52 +32,52 @@ async function describeImage(base64Data: string, mimeType: string): Promise<stri
  * Searches the knowledge base for content relevant to the query.
  */
 export async function searchKnowledgeBase(query: string): Promise<string[]> {
-  try {
-    let { data, error } = await supabase.rpc('match_documents_text', {
-      query_text: query,
-      match_count: 5
-    });
+    try {
+        let { data, error } = await supabase.rpc('match_documents_text', {
+            query_text: query,
+            match_count: 5
+        });
 
-    const results = (data as any[])?.map(item => item.content) || [];
-    
-    if (results.length === 0) {
-        const { data: files } = await supabase.from('files').select('file_name');
-        if (files && files.length > 0) {
-            return [`The patient has these documents: ${files.map(f => f.file_name).join(', ')}.`];
+        const results = (data as any[])?.map(item => item.content) || [];
+
+        if (results.length === 0) {
+            const { data: files } = await supabase.from('files').select('file_name');
+            if (files && files.length > 0) {
+                return [`You have these property documents: ${files.map(f => f.file_name).join(', ')}.`];
+            }
         }
+        return results;
+    } catch (err) {
+        console.error('Error during knowledge base search:', err);
+        return [];
     }
-    return results;
-  } catch (err) {
-    console.error('Error during knowledge base search:', err);
-    return [];
-  }
 }
 
 export async function addDocument(content: string, fileName: string, isImage: boolean = false, base64?: string, mimeType?: string): Promise<any> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error('You must be logged in to upload documents.');
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error('You must be logged in to upload documents.');
 
-  let finalContent = content;
-  if (isImage && base64 && mimeType) {
-      finalContent = await describeImage(base64, mimeType);
-  }
+    let finalContent = content;
+    if (isImage && base64 && mimeType) {
+        finalContent = await describeImage(base64, mimeType);
+    }
 
-  const { data: fileData, error: insertError } = await supabase
-    .from('files')
-    .insert([{ file_name: fileName, user_id: user.id }])
-    .select()
-    .single();
+    const { data: fileData, error: insertError } = await supabase
+        .from('files')
+        .insert([{ file_name: fileName, user_id: user.id }])
+        .select()
+        .single();
 
-  if (insertError) {
-    throw new Error(`Failed to save document metadata: ${insertError.message}`);
-  }
+    if (insertError) {
+        throw new Error(`Failed to save document metadata: ${insertError.message}`);
+    }
 
-  // Create manual chunk for searchability
-  await supabase.from('document_chunks').insert([
-      { file_id: fileData.id, content: finalContent, user_id: user.id }
-  ]);
+    // Create manual chunk for searchability
+    await supabase.from('document_chunks').insert([
+        { file_id: fileData.id, content: finalContent, user_id: user.id }
+    ]);
 
-  return fileData;
+    return fileData;
 }
 
 export async function getFilesMetadata(): Promise<FileMetadata[]> {
@@ -98,8 +98,8 @@ export async function deleteFile(id: string): Promise<void> {
 export async function askQuestion(query: string, chatHistory: string = "", image?: { data: string; mimeType: string }): Promise<{ response: StructuredResponse; }> {
     try {
         const contextChunks = await searchKnowledgeBase(query);
-        const contextString = contextChunks.length > 0 
-            ? `\n\n[USER'S HEALTH RECORDS]:\n${contextChunks.join('\n---\n')}\n[END RECORDS]`
+        const contextString = contextChunks.length > 0
+            ? `\n\n[PROPERTY INFORMATION & VASTU GUIDELINES]:\n${contextChunks.join('\n---\n')}\n[END INFORMATION]`
             : "\n\n(Note: No specific matching records found for this query.)";
 
         const responseSchema = {
@@ -113,41 +113,40 @@ export async function askQuestion(query: string, chatHistory: string = "", image
                     type: Type.OBJECT,
                     nullable: true,
                     properties: {
-                        whatThisCouldMean: { type: Type.STRING },
-                        why: { type: Type.STRING },
-                        redFlags: { type: Type.ARRAY, items: { type: Type.STRING } },
-                        whatYouCanDoAtHome: { type: Type.ARRAY, items: { type: Type.STRING } },
-                        ayurvedaAndHouseholdRemedies: { type: Type.ARRAY, items: { type: Type.STRING } },
-                        smallHabitsForRecovery: { type: Type.ARRAY, items: { type: Type.STRING } },
-                        whenToSeeADoctor: { type: Type.STRING },
-                        whatToTellTheDoctor: { type: Type.STRING }
+                        propertyType: { type: Type.STRING, description: "Type of property if discussed (residential, commercial, plot, etc.)" },
+                        vastuAnalysis: { type: Type.STRING, description: "Vastu Shastra insights and recommendations if relevant" },
+                        keyPoints: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Important points about the property or query" },
+                        recommendations: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Property recommendations or next steps" },
+                        vastuTips: { type: Type.ARRAY, items: { type: Type.STRING }, description: "Vastu tips for home/property if applicable" },
+                        locationInsights: { type: Type.STRING, nullable: true, description: "Location-based insights if discussed" },
+                        nextSteps: { type: Type.STRING, description: "What the user should do next or questions to consider" }
                     },
-                    required: ["whatThisCouldMean", "why", "redFlags", "whatYouCanDoAtHome", "ayurvedaAndHouseholdRemedies", "smallHabitsForRecovery", "whenToSeeADoctor", "whatToTellTheDoctor"]
+                    required: ["keyPoints", "recommendations", "nextSteps"]
                 }
             },
             required: ["summary"]
         };
-        
+
         const promptText = `
-        You are Veda, a kind health guide for patients.
+        You are GharSathi, a knowledgeable and friendly real estate guide specializing in Vastu Shastra.
         
         CRITICAL RULES:
         1. LANGUAGE: Respond in the EXACT SAME LANGUAGE as the user's question.
-        2. NO JARGON: Use simple, everyday words. 
-        3. RECORDS: Use the provided [USER'S HEALTH RECORDS] immediately if they relate to the user's concern.
+        2. NO JARGON: Use simple, everyday words about real estate and property.
+        3. PROPERTY KNOWLEDGE: Use the provided [PROPERTY INFORMATION & VASTU GUIDELINES] when relevant to answer questions.
         
-        CONTEXT FROM RECORDS:
+        CONTEXT FROM DOCUMENTS:
         ${contextString}
 
         CHAT HISTORY:
         ${chatHistory}
         
-        PATIENT'S CONCERN: "${query}"
+        USER'S QUESTION: "${query}"
         `;
 
         const contents: any[] = [];
         const parts: any[] = [{ text: promptText }];
-        
+
         if (image) {
             parts.push({
                 inlineData: {
@@ -156,7 +155,7 @@ export async function askQuestion(query: string, chatHistory: string = "", image
                 }
             });
         }
-        
+
         contents.push({ role: 'user', parts });
 
         const result = await ai.models.generateContent({
@@ -172,6 +171,6 @@ export async function askQuestion(query: string, chatHistory: string = "", image
 
     } catch (error) {
         console.error("Error generating response:", error);
-        return { response: { summary: "I'm having a little trouble reading the reports right now, but I'm here. How are you feeling?" } };
+        return { response: { summary: "I'm having a little trouble accessing the property information right now, but I'm here to help. What would you like to know about real estate or Vastu?" } };
     }
 }

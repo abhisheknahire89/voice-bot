@@ -13,15 +13,9 @@ export const Header: React.FC<HeaderProps> = ({ setPage }) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const branding = useMemo(() => {
-    const hostname = window.location.hostname;
-    if (hostname.startsWith('scribe')) {
-      return { title: 'VEDA Scribe', subtitle: 'Clinical Intelligence & Documentation' };
-    } else if (hostname.startsWith('vedax')) {
-      return { title: 'VEDA X', subtitle: 'Advanced Diagnostic Reasoning' };
-    }
-    return { title: 'VEDA', subtitle: 'Virtual Expert for Diagnosis Assistance' };
+    return { title: 'GharSathi', subtitle: 'Your Real Estate Guide with Vastu Expertise' };
   }, []);
-  
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -39,8 +33,8 @@ export const Header: React.FC<HeaderProps> = ({ setPage }) => {
       <div className="flex items-center justify-between max-w-4xl mx-auto">
         <div className="flex items-center space-x-4">
           <div className="relative p-2 bg-gradient-to-br from-brand-primary to-brand-accent rounded-lg shadow-md cursor-pointer" onClick={() => setPage('chat')}>
-             <div className="absolute -inset-1 bg-gradient-to-br from-brand-primary to-brand-accent rounded-lg blur opacity-50"></div>
-             <img src="https://raw.githubusercontent.com/akashmanjunath2505/public/main/favicon.png" alt="VEDA Logo" className="relative w-6 h-6" />
+            <div className="absolute -inset-1 bg-gradient-to-br from-brand-primary to-brand-accent rounded-lg blur opacity-50"></div>
+            <img src="https://raw.githubusercontent.com/akashmanjunath2505/public/main/favicon.png" alt="GharSathi Logo" className="relative w-6 h-6" />
           </div>
           <div>
             <h1 className="text-lg font-bold text-brand-text-primary tracking-wide uppercase">{branding.title}</h1>
@@ -56,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({ setPage }) => {
                 <img src={profile.avatar_url} alt="User Avatar" className="w-9 h-9 rounded-full object-cover border-2 border-brand-accent" />
               ) : (
                 <div className="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center border-2 border-brand-accent">
-                    <UserIcon className="w-5 h-5 text-slate-300" />
+                  <UserIcon className="w-5 h-5 text-slate-300" />
                 </div>
               )}
             </button>
@@ -72,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ setPage }) => {
                   onClick={() => { setPage('knowledge'); setIsDropdownOpen(false); }}
                   className="block w-full text-left px-4 py-2 text-sm text-brand-text-primary hover:bg-brand-primary/50"
                 >
-                  Knowledge Base
+                  Property Documents
                 </button>
                 <button
                   onClick={signOut}

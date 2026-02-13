@@ -1,6 +1,6 @@
 {
-  "name": "VEDA - Virtual Expert for Diagnosis Assistance",
-  "description": "An AI-powered diagnostic assistant using a Retrieval-Augmented Generation (RAG) system with Supabase for its knowledge base, providing context-aware and accurate responses.",
+  "name": "GharSathi - Voice-Based Real Estate Assistant",
+  "description": "An AI-powered real estate assistant with Vastu Shastra expertise, using voice and chat to help you find the perfect property aligned with traditional principles.",
   "requestFramePermissions": [
     "microphone",
     "camera"

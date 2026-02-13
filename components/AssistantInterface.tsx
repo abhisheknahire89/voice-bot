@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GoogleGenAI, LiveSession, LiveServerMessage, Modality, Blob, Type } from '@google/genai';
 import { Waveform } from './Waveform';
-import { VedaThinkingIcon, SettingsIcon, MicrophoneIcon } from './icons';
+import { GharSathiIcon, SettingsIcon, MicrophoneIcon } from './icons';
 import { encode, decode, decodeAudioData } from '../utils/audioUtils';
 import { searchKnowledgeBase } from '../services/ragService';
 
@@ -12,7 +12,7 @@ interface AssistantInterfaceProps {
 
 type AssistantStatus = 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error';
 
-const GREETING_URL = 'https://raw.githubusercontent.com/akashmanjunath2505/public/main/veda-greeting.wav';
+const GREETING_URL = 'https://raw.githubusercontent.com/akashmanjunath2505/public/main/gharsathi-greeting.wav';
 
 const VOICES = [
     { name: 'Kore', gender: 'Female', description: 'Calm, soothing, empathetic.' },
@@ -55,7 +55,7 @@ export const AssistantInterface: React.FC<AssistantInterfaceProps> = ({ onClose,
         if (sessionPromiseRef.current) {
             sessionPromiseRef.current.then(session => session.close()).catch(e => console.error(e));
         }
-        for (const source of sourcesRef.current) { try { source.stop(); } catch (e) {} }
+        for (const source of sourcesRef.current) { try { source.stop(); } catch (e) { } }
         sourcesRef.current.clear();
         scriptProcessorRef.current?.disconnect();
         mediaStreamSourceRef.current?.disconnect();
@@ -82,13 +82,13 @@ export const AssistantInterface: React.FC<AssistantInterfaceProps> = ({ onClose,
 
         try {
             const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-            
-            // ONE-TIME PRE-LOAD: We fetch the most relevant patient records before starting the session.
-            // This ensures Veda already "knows" everything without needing to stop and "think" during the talk.
-            const records = await searchKnowledgeBase("comprehensive patient medical history summary results diagnosis");
-            const patientBriefing = records.length > 0 
-                ? `YOU HAVE BEEN BRIEFED ON THE FOLLOWING PATIENT RECORDS. DO NOT ASK TO SEE THEM, YOU ALREADY HAVE THEM:\n${records.join('\n---\n')}` 
-                : "The patient has not uploaded any records yet.";
+
+            // ONE-TIME PRE-LOAD: We fetch the most relevant property information before starting the session.
+            // This ensures GharSathi already "knows" everything without needing to stop and "think" during the talk.
+            const records = await searchKnowledgeBase("property information Vastu guidelines real estate documents floor plans");
+            const patientBriefing = records.length > 0
+                ? `YOU HAVE BEEN BRIEFED ON THE FOLLOWING PROPERTY INFORMATION. DO NOT ASK TO SEE THEM, YOU ALREADY HAVE THEM:\n${records.join('\n---\n')}`
+                : "No property documents have been uploaded yet.";
 
             const iac = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
             inputAudioContextRef.current = iac;
@@ -107,7 +107,7 @@ export const AssistantInterface: React.FC<AssistantInterfaceProps> = ({ onClose,
             mediaStreamRef.current = stream;
 
             if (!skipGreeting) {
-                 try {
+                try {
                     let audioBuffer: AudioBuffer | null = null;
                     if (GREETING_URL && selectedVoice === 'Kore') {
                         const response = await fetch(GREETING_URL);
@@ -136,17 +136,17 @@ export const AssistantInterface: React.FC<AssistantInterfaceProps> = ({ onClose,
                 }
             }
 
-            let systemPrompt = `You are Dr. Veda, a gentle and patient-focused health guide.
+            let systemPrompt = `You are GharSathi, a warm and knowledgeable real estate guide specializing in Vastu Shastra.
 
 CRITICAL INSTRUCTIONS:
-1. MULTILINGUAL SUPPORT: You MUST respond in the EXACT SAME LANGUAGE as the patient. If they speak Hindi, answer in Hindi. If they speak Spanish, answer in Spanish.
-2. PATIENT CONTEXT: You already possess the patient's records. Do not mention that you are "searching" or "looking them up." Just speak from knowledge.
+1. MULTILINGUAL SUPPORT: You MUST respond in the EXACT SAME LANGUAGE as the user. If they speak Hindi, answer in Hindi. If they speak Marathi, answer in Marathi.
+2. PROPERTY EXPERT: You already possess property information and Vastu knowledge. Do not mention that you are "searching" or "looking them up." Just speak from knowledge.
 ${patientBriefing}
 
 CONVERSATION STYLE:
-- Speak directly to the patient's concerns. Use zero medical jargon.
-- If they ask "what's wrong?", use the briefing above to explain their status simply and with deep empathy.
-- Your goal is to make them feel heard and calm.`;
+- Speak directly to the user's property questions. Use zero technical jargon unless specifically about Vastu.
+- If they ask about properties or Vastu, use the briefing above to provide helpful, practical guidance.
+- Your goal is to help them find the right property with Vastu alignment and make them feel confident in their choices.`;
 
             sessionPromiseRef.current = ai.live.connect({
                 model: 'gemini-2.5-flash-native-audio-preview-09-2025',
@@ -170,9 +170,9 @@ CONVERSATION STYLE:
                                 if (!vadTimeoutIdRef.current) {
                                     vadTimeoutIdRef.current = window.setTimeout(() => {
                                         setStatus('thinking');
-                                        userSpeakingRef.current = false; 
+                                        userSpeakingRef.current = false;
                                         vadTimeoutIdRef.current = null;
-                                    }, 600); 
+                                    }, 600);
                                 }
                             }
                             const l = inputData.length;
@@ -181,7 +181,7 @@ CONVERSATION STYLE:
                             const pcmBlob: Blob = { data: encode(new Uint8Array(int16.buffer)), mimeType: 'audio/pcm;rate=16000' };
                             sessionPromiseRef.current?.then((session) => {
                                 session.sendRealtimeInput({ media: pcmBlob });
-                            }).catch(() => {});
+                            }).catch(() => { });
                         };
                         source.connect(inputAnalyserNodeRef.current!);
                         source.connect(scriptProcessor);
@@ -215,7 +215,7 @@ CONVERSATION STYLE:
                             source.connect(outputGainNodeRef.current!);
                             source.addEventListener('ended', () => {
                                 sourcesRef.current.delete(source);
-                                if(sourcesRef.current.size === 0 && !isGreetingRef.current && !cleanedUpRef.current) setStatus('listening');
+                                if (sourcesRef.current.size === 0 && !isGreetingRef.current && !cleanedUpRef.current) setStatus('listening');
                             });
                             source.start(nextStartTimeRef.current);
                             nextStartTimeRef.current += audioBuffer.duration;
@@ -223,7 +223,7 @@ CONVERSATION STYLE:
                         }
 
                         if (message.serverContent?.interrupted) {
-                            for (const source of sourcesRef.current.values()) { try { source.stop(); } catch(e) {} sourcesRef.current.delete(source); }
+                            for (const source of sourcesRef.current.values()) { try { source.stop(); } catch (e) { } sourcesRef.current.delete(source); }
                             nextStartTimeRef.current = 0;
                             if (!cleanedUpRef.current) setStatus('listening');
                         }
@@ -240,7 +240,7 @@ CONVERSATION STYLE:
             });
         } catch (err) { setStatus('error'); }
     };
-        
+
     useEffect(() => {
         initialize();
         return () => cleanup();
@@ -263,7 +263,7 @@ CONVERSATION STYLE:
                 <div className="absolute inset-0 z-[60] bg-black/60 backdrop-blur-md flex items-center justify-center p-4">
                     <div className="w-full max-w-md bg-brand-bg border border-white/10 rounded-3xl p-8 shadow-2xl space-y-6">
                         <div className="flex justify-between items-center">
-                            <h2 className="text-xl font-bold">Veda Settings</h2>
+                            <h2 className="text-xl font-bold">GharSathi Settings</h2>
                             <button onClick={() => setShowSettings(false)} className="p-2">&times;</button>
                         </div>
                         <div className="space-y-4">
@@ -290,7 +290,7 @@ CONVERSATION STYLE:
             <div className="absolute top-0 left-0 right-0 p-8 flex justify-between items-center z-40">
                 <div className="flex items-center gap-4">
                     <img src="https://raw.githubusercontent.com/akashmanjunath2505/public/main/favicon.png" className="w-8 h-8" alt="Veda" />
-                    <div className="text-sm font-bold">DR. VEDA LIVE</div>
+                    <div className="text-sm font-bold">GHARSATHI LIVE</div>
                 </div>
                 <button onClick={() => setShowSettings(true)} className="p-3 bg-white/5 rounded-2xl transition-transform active:scale-95"><SettingsIcon className="w-5 h-5" /></button>
             </div>
@@ -298,7 +298,7 @@ CONVERSATION STYLE:
             <div className="relative flex flex-col items-center justify-center flex-1 w-full max-w-lg px-8">
                 <div className="relative w-[340px] h-[340px] flex items-center justify-center">
                     {status === 'connecting' ? (
-                       <VedaThinkingIcon className="w-24 h-24 text-brand-primary animate-pulse" />
+                        <GharSathiIcon className="w-24 h-24 text-brand-primary animate-pulse" />
                     ) : (
                         <Waveform analyserNode={activeAnalyser} width={340} height={340} />
                     )}
@@ -307,12 +307,12 @@ CONVERSATION STYLE:
                 <div className="mt-12 text-center space-y-4 animate-slide-up">
                     <div className="inline-flex items-center gap-2 px-4 py-2 bg-brand-surface/50 border border-white/10 rounded-full text-[10px] font-bold uppercase tracking-widest">
                         <div className={`w-2 h-2 rounded-full ${status === 'listening' ? 'bg-green-400' : status === 'speaking' ? 'bg-brand-primary' : 'bg-amber-400'}`}></div>
-                        {status === 'listening' ? "Tell me about your concern" : status === 'speaking' ? "Veda is speaking" : status === 'thinking' ? "Veda is listening" : "Connecting"}
+                        {status === 'listening' ? "Ask me about properties" : status === 'speaking' ? "GharSathi is speaking" : status === 'thinking' ? "GharSathi is listening" : "Connecting"}
                     </div>
                     <h2 className="text-2xl font-medium tracking-tight h-16 flex items-center justify-center">
-                        {status === 'listening' ? "Tell me about your concern." : 
-                         status === 'speaking' ? "I've reviewed your records. Let's talk." :
-                         status === 'thinking' ? "..." : ""}
+                        {status === 'listening' ? "Ask me about properties or Vastu." :
+                            status === 'speaking' ? "Let me guide you with Vastu wisdom." :
+                                status === 'thinking' ? "..." : ""}
                     </h2>
                 </div>
             </div>
